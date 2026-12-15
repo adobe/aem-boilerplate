@@ -43,9 +43,24 @@ export async function loadFragment(path) {
 }
 
 export default async function decorate(block) {
-  const link = block.querySelector('a');
-  const path = link ? link.getAttribute('href') : block.textContent.trim();
-  const fragment = await loadFragment(path);
+  let fragment;
+  if (block.dataset.src) {
+    // use server-side inlined fragment
+    fragment = block;
+    // undo wrapTextNodes() applied to nested blocks when decorating the fragment block
+    fragment.querySelectorAll(':scope > div > div').forEach((nested) => {
+      const p = nested.firstElementChild;
+      if (nested.children.length === 1 && p.tagName === 'P' && p.querySelector(':scope > div')) {
+        nested.replaceChildren(...p.childNodes);
+      }
+    });
+    decorateMain(fragment);
+    await loadSections(fragment);
+  } else {
+    const link = block.querySelector('a');
+    const path = link ? link.getAttribute('href') : block.textContent.trim();
+    fragment = await loadFragment(path);
+  }
   if (!fragment) return;
 
   const wrapper = block.closest('.fragment-wrapper');

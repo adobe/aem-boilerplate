@@ -94,21 +94,21 @@ function toggleMenu(nav, navSections, forceExpanded = null) {
  */
 export default async function decorate(block) {
   // use server-side inlined nav, or load nav as fragment
-  const inlined = [...block.parentElement.children].filter((el) => el !== block);
+  const headerEl = block.parentElement;
   let fragment;
-  if (inlined.length) {
-    fragment = document.createElement('main');
-    fragment.append(...inlined);
-    decorateMain(fragment);
-    await loadSections(fragment);
+  if (headerEl.dataset.src) {
+    block.replaceChildren(...[...headerEl.children].filter((el) => el !== block));
+    decorateMain(block);
+    await loadSections(block);
+    fragment = block;
   } else {
     const navMeta = getMetadata('nav');
     const navPath = navMeta ? new URL(navMeta, window.location).pathname : '/nav';
     fragment = await loadFragment(navPath);
+    block.textContent = '';
   }
 
   // decorate nav DOM
-  block.textContent = '';
   const nav = document.createElement('nav');
   nav.id = 'nav';
   while (fragment.firstElementChild) nav.append(fragment.firstElementChild);

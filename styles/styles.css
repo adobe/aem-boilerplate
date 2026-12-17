@@ -96,7 +96,7 @@ footer > * {
 
 header > .header[data-block-status="loaded"],
 footer > .footer[data-block-status="loaded"] {
-  display: revert;
+  display: block;
 }
 
 h1,

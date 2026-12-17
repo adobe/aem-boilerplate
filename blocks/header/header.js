@@ -1,4 +1,6 @@
-import { getMetadata } from '../../scripts/aem.js';
+import { getMetadata, loadSections } from '../../scripts/aem.js';
+// eslint-disable-next-line import/no-cycle
+import { decorateMain } from '../../scripts/scripts.js';
 import { loadFragment } from '../fragment/fragment.js';
 
 // media query match that indicates mobile/tablet width
@@ -91,13 +93,22 @@ function toggleMenu(nav, navSections, forceExpanded = null) {
  * @param {Element} block The header block element
  */
 export default async function decorate(block) {
-  // load nav as fragment
-  const navMeta = getMetadata('nav');
-  const navPath = navMeta ? new URL(navMeta, window.location).pathname : '/nav';
-  const fragment = await loadFragment(navPath);
+  // use server-side inlined nav, or load nav as fragment
+  const headerEl = block.parentElement;
+  let fragment;
+  if (headerEl.dataset.src) {
+    block.replaceChildren(...[...headerEl.children].filter((el) => el !== block));
+    decorateMain(block);
+    await loadSections(block);
+    fragment = block;
+  } else {
+    const navMeta = getMetadata('nav');
+    const navPath = navMeta ? new URL(navMeta, window.location).pathname : '/nav';
+    fragment = await loadFragment(navPath);
+    block.textContent = '';
+  }
 
   // decorate nav DOM
-  block.textContent = '';
   const nav = document.createElement('nav');
   nav.id = 'nav';
   while (fragment.firstElementChild) nav.append(fragment.firstElementChild);

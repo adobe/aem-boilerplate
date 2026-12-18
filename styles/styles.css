@@ -310,6 +310,11 @@ main > .section:first-of-type {
   margin-top: 0;
 }
 
+main > .section:nth-child(n + 3) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 500px;
+}
+
 @media (width >= 900px) {
   main > .section > div {
     padding: 0 32px;

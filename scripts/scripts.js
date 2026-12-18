@@ -16,21 +16,24 @@ if (window.trustedTypes && window.trustedTypes.createPolicy) {
   const innerTT = window.trustedTypes.createPolicy('tt-inner', {
     createHTML: (s) => s, // avoid stack overflow
   });
+  let domParser;
 
   window.trustedTypes.createPolicy('default', {
     createHTML: (input, type, sink) => {
-      let processedInput = input;
-      if (/srcdoc\s*=/i.test(processedInput)) {
-        const doc = new DOMParser().parseFromString(innerTT.createHTML(processedInput), 'text/html');
+      const stripSrcdoc = /srcdoc\s*=/i.test(input);
+      const stripScript = (sink.includes('createContextualFragment') || sink.includes('Document write'))
+        && /<script/i.test(input);
+      if (!stripSrcdoc && !stripScript) return input;
+
+      if (!domParser) domParser = new DOMParser();
+      const doc = domParser.parseFromString(innerTT.createHTML(input), 'text/html');
+      if (stripSrcdoc) {
         doc.querySelectorAll('iframe[srcdoc]').forEach((el) => el.removeAttribute('srcdoc'));
-        processedInput = doc.body.innerHTML;
       }
-      if (sink.includes('createContextualFragment') || sink.includes('Document write')) {
-        const doc = new DOMParser().parseFromString(innerTT.createHTML(processedInput), 'text/html');
+      if (stripScript) {
         doc.querySelectorAll('script').forEach((el) => el.remove());
-        processedInput = doc.body.innerHTML;
       }
-      return processedInput;
+      return doc.body.innerHTML;
     },
     createScriptURL: (input) => input,
     createScript: (input) => input,

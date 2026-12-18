@@ -63,14 +63,17 @@ export default async function decorate(widget) {
   try {
     applyWidgetShell(widget, source, widgetName, searchParams);
 
-    const resp = await fetch(widgetUrl(widgetPath, widgetName, 'html'));
-    widget.innerHTML = await resp.text();
-
+    const htmlPromise = fetch(widgetUrl(widgetPath, widgetName, 'html')).then((resp) => {
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      return resp.text();
+    });
     const cssLoaded = loadCSS(widgetUrl(widgetPath, widgetName, 'css'));
-    const decorationComplete = (async () => {
-      const mod = await import(widgetUrl(widgetPath, widgetName, 'js'));
+    const modPromise = import(widgetUrl(widgetPath, widgetName, 'js'));
+
+    const decorationComplete = Promise.all([htmlPromise, modPromise]).then(async ([html, mod]) => {
+      widget.innerHTML = html;
       if (mod.default) await mod.default(widget);
-    })();
+    });
     await Promise.all([cssLoaded, decorationComplete]);
   } catch (error) {
     // eslint-disable-next-line no-console

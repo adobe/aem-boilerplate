@@ -73,29 +73,34 @@ function buildWidgetAutoBlocks(main) {
   });
 }
 
+function buildFragmentAutoBlocks(main) {
+  const fragmentLinks = [...main.querySelectorAll('a[href*="/fragments/"]')];
+  fragmentLinks.forEach((link) => {
+    if (link.closest('.fragment')) return;
+    const p = link.closest('p');
+    if (
+      !p
+      || p.parentElement?.parentElement !== main
+      || p.querySelectorAll('a').length !== 1
+      || p.querySelector('a') !== link
+      || p.textContent.trim() !== link.textContent.trim()
+    ) return;
+    try {
+      const { pathname } = new URL(link.href);
+      const newLink = link.cloneNode(true);
+      newLink.setAttribute('href', pathname);
+      p.replaceWith(buildBlock('fragment', { elems: [newLink] }));
+    } catch { /* ignore invalid URL */ }
+  });
+}
+
 /**
  * Builds all synthetic blocks in a container element.
  * @param {Element} main The container element
  */
 function buildAutoBlocks(main) {
   try {
-    // auto load `*/fragments/*` references
-    const fragments = [...main.querySelectorAll('a[href*="/fragments/"]')].filter((f) => !f.closest('.fragment'));
-    if (fragments.length > 0) {
-      // eslint-disable-next-line import/no-cycle
-      import('../blocks/fragment/fragment.js').then(({ loadFragment }) => {
-        fragments.forEach(async (fragment) => {
-          try {
-            const { pathname } = new URL(fragment.href);
-            const frag = await loadFragment(pathname);
-            fragment.parentElement.replaceWith(...frag.children);
-          } catch (error) {
-            // eslint-disable-next-line no-console
-            console.error('Fragment loading failed', error);
-          }
-        });
-      });
-    }
+    buildFragmentAutoBlocks(main);
     buildWidgetAutoBlocks(main);
   } catch (error) {
     // eslint-disable-next-line no-console

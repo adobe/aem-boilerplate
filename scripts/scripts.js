@@ -5,6 +5,7 @@ import {
   decorateSections,
   decorateBlocks,
   decorateTemplateAndTheme,
+  getMetadata,
   waitForFirstImage,
   loadSection,
   loadSections,
@@ -179,11 +180,46 @@ async function loadEager(doc) {
   }
 }
 
+const fragmentCache = new Map();
+
+export function prefetchFragment(path) {
+  if (!path || !path.startsWith('/') || path.startsWith('//')) return null;
+  if (!fragmentCache.has(path)) {
+    const promise = fetch(`${path}.plain.html`)
+      .then((resp) => {
+        if (!resp.ok) {
+          fragmentCache.delete(path);
+          return null;
+        }
+        return resp.text();
+      })
+      .catch(() => {
+        fragmentCache.delete(path);
+        return null;
+      });
+    fragmentCache.set(path, promise);
+  }
+  return fragmentCache.get(path);
+}
+
+function getFragmentPath(metaName, fallback) {
+  const meta = getMetadata(metaName);
+  if (!meta) return fallback;
+  try {
+    return new URL(meta, window.location).pathname;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Loads everything that doesn't need to be delayed.
  * @param {Element} doc The container element
  */
 async function loadLazy(doc) {
+  prefetchFragment(getFragmentPath('nav', '/nav'));
+  prefetchFragment(getFragmentPath('footer', '/footer'));
+
   loadHeader(doc.querySelector('body > header'));
 
   const main = doc.querySelector('main');

@@ -116,7 +116,15 @@ function sampleRUM(checkpoint, data) {
           }
         });
 
-        sampleRUM.baseURL = sampleRUM.baseURL || new URL(window.RUM_BASE || '/', new URL('https://ot.aem.live'));
+        // A configured base is a string or a URL object (from any realm, e.g. an iframe).
+        // Anything else, in particular an element from DOM clobbering
+        // (<a id="RUM_BASE" href="...">), is ignored.
+        const configuredBase = window.RUM_BASE;
+        const rumBase = typeof configuredBase === 'string'
+          || Object.prototype.toString.call(configuredBase) === '[object URL]'
+          ? configuredBase
+          : '/';
+        sampleRUM.baseURL = sampleRUM.baseURL || new URL(rumBase, new URL('https://ot.aem.live'));
         sampleRUM.collectBaseURL = sampleRUM.collectBaseURL || sampleRUM.baseURL;
         sampleRUM.sendPing = (ck, time, pingData = {}) => {
           const uaExtra = navigator.webdriver && !navigator.userAgent.includes('+http')
@@ -575,7 +583,8 @@ function decorateBlock(block) {
     block.classList.add('block');
     block.dataset.blockName = shortBlockName;
     block.dataset.blockStatus = 'initialized';
-    wrapTextNodes(block);
+    // inlined fragments (data-src) contain already-rendered sections, not table cells
+    if (!block.hasAttribute('data-src')) wrapTextNodes(block);
     const blockWrapper = block.parentElement;
     blockWrapper.classList.add(`${shortBlockName}-wrapper`);
     const section = block.closest('.section');

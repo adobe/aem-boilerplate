@@ -88,14 +88,15 @@ header {
   height: var(--nav-height);
 }
 
-header .header,
-footer .footer {
-  visibility: hidden;
+/* hide header and footer content until the block is loaded */
+header > *,
+footer > * {
+  display: none;
 }
 
-header .header[data-block-status="loaded"],
-footer .footer[data-block-status="loaded"] {
-  visibility: visible;
+header > .header[data-block-status="loaded"],
+footer > .footer[data-block-status="loaded"] {
+  display: block;
 }
 
 h1,

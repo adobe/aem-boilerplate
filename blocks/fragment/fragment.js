@@ -43,9 +43,17 @@ export async function loadFragment(path) {
 }
 
 export default async function decorate(block) {
-  const link = block.querySelector('a');
-  const path = link ? link.getAttribute('href') : block.textContent.trim();
-  const fragment = await loadFragment(path);
+  let fragment;
+  if (block.dataset.src) {
+    // use server-side inlined fragment
+    fragment = block;
+    decorateMain(fragment);
+    await loadSections(fragment);
+  } else {
+    const link = block.querySelector('a');
+    const path = link ? link.getAttribute('href') : block.textContent.trim();
+    fragment = await loadFragment(path);
+  }
   if (!fragment) return;
 
   const wrapper = block.closest('.fragment-wrapper');
